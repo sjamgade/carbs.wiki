@@ -1,3 +1,5 @@
+
+
 ### Background (Why):
 
 Anyone who knows Openstack is aware of its component Ceilometer (Telemetry). Ceilometer was a huge, its main purpose was to help with Monitoring and Metering of whole of OpenStack. But because of the scale at which OpenStack operates, Ceilometer would often fall behind and become a major bottleneck for the same function it was designed to do. It had one more problem, of aggregating these metrics and providing them in a more consumable format.
@@ -39,7 +41,7 @@ The specs of the gpu can be seen [here](https://images.nvidia.com/content/pdf/qu
  
 The first approach was to get atleast the benchmark passing and with a speed up.
  
-The benchmark covered a wide range of data formats and mulitple areas of the [carbonara library](https://github.com/gnocchixyz/gnocchi/blob/master/gnocchi/carbonara.py).  It has and (De-)Serialization  evaluations, resampling and aggregations (sum,min,max,mean,average etc), and on top that input data for all these benchmark evaluation was not just arrays of random values, but arrays of zeros, random floats between in the range [-1,1]. So 
+The benchmark covered a wide range of data formats and multiple areas of the [carbonara library](https://github.com/gnocchixyz/gnocchi/blob/master/gnocchi/carbonara.py).  It has and (De-)Serialization  evaluations, resampling and aggregations (sum,min,max,mean,average etc), and on top that input data for all these benchmark evaluation was not just arrays of random values, but arrays of zeros, random floats between in the range [-1,1]. So 
 the requirements was beat all these benchmarks.
  
 First step was to insert a class in [carbonara library (my copy)](https://github.com/sjamgade/carbs/blob/04b9db71e0e4c6d14073c4bd827a23e4dd0437ab/carbonara.py#L225) which could call the cuda code. And simulate addition with a fixed [resample rate(30s)](https://github.com/sjamgade/carbs/blob/04b9db71e0e4c6d14073c4bd827a23e4dd0437ab/carbonara.py#L194) and [fixed input size](https://github.com/sjamgade/carbs/blob/04b9db71e0e4c6d14073c4bd827a23e4dd0437ab/carbonara.py#L191) for all zeros and continuous numbers as floats.
@@ -48,7 +50,7 @@ This itself gave a performance boost, from here on the game was to increase perf
  
 Getting the initial kernel going was easy. There was already a speedup of 5x.
  
-The first bottleneck was the amount of data processed in one go. The benchmark assumed an input size of 3600 points for calculation.  This number was very low. Since the GPU does computation in parallel reducing 3600 points to 600 points would in the naive implementation about 600 threads (6 aggerates each). As recent GPGPUs have generally a compute capability > 5, which allows a block to contain a maximum of 2048 threads so 600 was very small, and thus had to be increased to `1024 * 1024 * 6`
+The first bottleneck was the amount of data processed in one go. The benchmark assumed an input size of 3600 points for calculation.  This number was very low. Since the GPU does computation in parallel reducing 3600 points to 600 points would in the naive implementation about 600 threads (6 aggregates each). As recent GPGPUs have generally a compute capability > 5, which allows a block to contain a maximum of 2048 threads so 600 was very small, and thus had to be increased to `1024 * 1024 * 6`
  
 There is one more reason for the number to be so high, since the GPU has its own memory this data needs to be copied over from HtoD (host to device, cpu-ram to gpu-ram). But even this device memory is not fast enough and every access to load data (form device memory to L2 cache) for computation is expensive, so to hide the latency lots of computation needs to be done. So that while data is loading, any already loaded data can be used for computation. This is just one the ways to hide that latency.
  
@@ -121,7 +123,7 @@ Just zeros
   time to aggregate 72.5300312 msec
   resample(cpu_sum) speed: 2.36 Hz; 424.036026001 ms
 ```
-v2 divided the entire set of points into `blks` and threads would once chomp upon its own `blk`, so now we would have reduced [`occupancy`](https://github.com/sjamgade/carbs/blob/v12/v2.pdf) with less threads, but still enough work generated to keep the threads busy and enough read requests to keep the "Global Memory" read time hidden by overlapping it with work of  threads from other ["Warps"](https://en.wikipedia.org/wiki/Thread_block#Warps).
+v2 divided the entire set of points into `blks` and threads would once chomp upon its own `blk`, so now we would have reduced [occupancy](https://github.com/sjamgade/carbs/blob/v12/v2.pdf) with less threads, but still enough work generated to keep the threads busy and enough read requests to keep the "Global Memory" read time hidden by overlapping it with work of  threads from other ["Warps"](https://en.wikipedia.org/wiki/Thread_block#Warps).
 
 
  <img align="right" src="https://www.spiedigitallibrary.org/ContentImages/Journals/JBOPFO/21/1/017001/FigureImages/JBO_21_1_017001_f008.png" width="50%" border="1" style="border-color:black;">
@@ -129,7 +131,7 @@ v2 divided the entire set of points into `blks` and threads would once chomp upo
  
 Even the kernel was doing fine here but nvprof was still reporting efficiency issues.  One of those was the global-memory access pattern. Since each thread was responsible for aggregating the 6 floats, so it would load 6 non- contigous memory locations.  This is a problem in the world of GPUs, because the GPU loads not just one memory location but an entire segment of 128 bytes from global memory into the L2/L1 cache.
 
-So if 32 threads of a warp request 4 bytes(float) from non contiguous locations, the GPU would get request for locations that are 24(6*4) bytes apart form each thread in a warp, resulting into 768 (24*32) bytes, falling into 6 (768/128) segments, and since there is just one bus all these request will go serially and the warp is stalled.
+So if 32 threads of a warp request 4 bytes(float) from non contiguous locations, the GPU would get request for locations that are 24(6\*4) bytes apart form each thread in a warp, resulting into 768 (24\*32) bytes, falling into 6 (768/128) segments, and since there is just one bus all these request will go serially and the warp is stalled.
 
 This is a huge waste of bandwidth as only 24 bytes out of 768 bytes are actually used.  There are many ways to circumvent this problem and thus V3 came into existence.
 
@@ -311,7 +313,7 @@ There were other small optimizations that were made which turned out as learning
  
 
 ### Conclusion
-Computing on GPU requires for high workloads or atleast big enough to hide the memcpy latency. And When this condition is applied to application of metrics aggregation like Gnocchi, or Ceilometer-Api (in past) or Monasca is it better to have it processed when it is asked for consumption rather than when it is received. Because the amount of data received at any moment will always be small in quantity, as compared to already available data.
+Computing on GPU requires for high workloads or atleast big enough to hide the memcpy latency. And When this condition is applied to application of metrics aggregation like Gnocchi, or Ceilometer-Api (in past) or Monasca is it better to have it processed when it is asked for consumption rather than when it is received. Because the amount of data received (for pre-computing) at any moment will always be small in quantity, as compared to already stored data.
 
 For example:
 
@@ -319,7 +321,17 @@ For example:
         @5s interval for 30 days  < data size analysed code
                1.3 million points < 1024*1024*6 points
  
-And in all cases the GPU turned out to better than CPU. So if there exists a library of such function which could do exactly what these application required then they all could benefit from it.  One might argue that there are already many libraries already opensource which are capable pushing computation from the GPU, but one of the important learnings from this experiment was writing CUDA code is very domain specific and coming up with a generic solution will require a lot of engineering. So if many application belonging to same Domain can benefit only then it would help to forge such a library.
+And in all cases the GPU turned out to better than CPU. So if there exists a hypothetical library of such function which could do exactly what these application required then they all could benefit from it.  A library capable to writing doing basic aggregations, and also provide an **easy** interface to write **strong** abstractions converting into GPU code, to have custom aggregate functions.
 
-[Repo](https://github.com/sjamgade/carbs) [Wiki]()
+One might argue that there are already many libraries already opensource which are capable pushing computation from the GPU, but one of the important **learnings** from this experiment was:  
+
+> Writing CUDA code is very domain specific and coming up with a generic solution will require a lot of engineering. 
+> So if many application belong to same OpenSource Domain can benefit, only then it would help to forge such a library
+
+But for that to happen One Project will have to walk the path and demonstrably set and example for others to follow. And I would recommend Gnocchi.
+
+
+
+[Repo](https://github.com/sjamgade/carbs)
+[Wiki](https://github.com/sjamgade/carbs/wiki)
 
