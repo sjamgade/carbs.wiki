@@ -53,7 +53,7 @@ The first bottleneck was the amount of data processed in one go. The benchmark a
  
 There is one more reason for the number to be so high. Since the GPU has its own memory input data needs copying from HtoD (host to device i.e. CPU-RAM to GPU-RAM). But even this device memory is not fast enough. Every access to load data (from device memory to L2 cache) for computation is expensive, so to hide the latency lots of computation is recommend. So that while data is loading, any already loaded data can be used for computation. This is just one the ways to hide that latency.
 
-In the [part 2](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-2/) I will start with a basic kernel (the piece of CUDA code that executes on GPU), perform some profiling with [nvprof and visual profiler](https://devblogs.nvidia.com/cuda-pro-tip-nvprof-your-handy-universal-gpu-profiler/) and apply optimizations to remove the bottlenecks.  In [part 3](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-3/) some learning and further GPU-fication of other parts of the library.
+In the [part 2](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-2/) (yet to be published) I will start with a basic kernel (the piece of CUDA code that executes on GPU), perform some profiling with [nvprof and visual profiler](https://devblogs.nvidia.com/cuda-pro-tip-nvprof-your-handy-universal-gpu-profiler/) and apply optimizations to remove the bottlenecks.  In [part 3](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-3/) (yet to be published) some learning and further GPU-fication of other parts of the library.
 
 [Repo](https://github.com/sjamgade/carbs) [Wiki](https://github.com/sjamgade/carbs/wiki)
 
