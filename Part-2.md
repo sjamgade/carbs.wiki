@@ -1,9 +1,9 @@
-﻿In [Part 1](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-1/), I introduced the problem of metrics aggregations for Ceilometer in OpenStack and how Gnocchi (a time-series database) tries to solve it in a different way. I argued about a possible offloading of work to (Nvida Quadro K620) GPU. 
+﻿In [Part 1](https://www.suse.com/c/an-experiment-with-gnocchi-the-database-part-1/), I introduced the problem of metrics aggregations for Ceilometer in OpenStack and how Gnocchi (a time-series database) tries to solve it in a different way. I argued about possibility of offloading work to (Nvida Quadro K620) GPU. 
 
 This part summarizes the iterations applied to the kernel (piece of CUDA code, that executes on GPU). It removes the bottlenecks encountered during profiling. To understand this part some background knowledge about programming on GPU would be good. (I recommend reading [this](https://nyu-cds.github.io/python-gpu/02-cuda/) or even [smaller this](http://charlab.github.io/sphynx/2013/11/18/gpu-terminology/))
 
 #### v1 
-Based on the discussion in the Implementation section of part 1, I wrote a [first version of kernel(v1)](https://github.com/sjamgade/carbs/blob/04b9db71e0e4c6d14073c4bd827a23e4dd0437ab/carbonara.py#L251)
+Based on the discussion in the Implementation section of part 1, I wrote [first version of kernel(v1)](https://github.com/sjamgade/carbs/blob/04b9db71e0e4c6d14073c4bd827a23e4dd0437ab/carbonara.py#L251)
 Code:
 ```cpp
 __global__ void v1(float *a, int *i) {  
