@@ -4,3 +4,4 @@ I tried explaining this repo in three part on SUSE blog. They are also copied he
 
 - [Part 1](https://github.com/sjamgade/carbs/wiki/Part-1)
 - [Part 2](https://github.com/sjamgade/carbs/wiki/Part-2)
+- [Part 3](https://github.com/sjamgade/carbs/wiki/Part-3)
